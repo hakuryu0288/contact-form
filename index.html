@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>お問い合わせ</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Hiragino Sans', 'Yu Gothic', sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .container {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+      max-width: 600px;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    /* ─── ステップ ─── */
+    .step { display: none; padding: 40px; }
+    .step.active { display: block; }
+
+    h1 { font-size: 1.4rem; font-weight: 700; color: #1a202c; margin-bottom: 6px; }
+    .subtitle { color: #718096; font-size: 0.88rem; margin-bottom: 28px; line-height: 1.6; }
+
+    /* ─── プログレス ─── */
+    .progress {
+      display: flex;
+      margin-bottom: 32px;
+    }
+    .progress-step {
+      flex: 1;
+      text-align: center;
+      font-size: 0.72rem;
+      color: #a0aec0;
+      position: relative;
+    }
+    .progress-step::before {
+      content: attr(data-n);
+      display: block;
+      width: 28px;
+      height: 28px;
+      line-height: 28px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      margin: 0 auto 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #a0aec0;
+      position: relative;
+      z-index: 1;
+    }
+    .progress-step::after {
+      content: '';
+      position: absolute;
+      top: 13px;
+      left: 50%;
+      width: 100%;
+      height: 2px;
+      background: #e2e8f0;
+    }
+    .progress-step:last-child::after { display: none; }
+    .progress-step.done::before  { background: #667eea; color: #fff; }
+    .progress-step.done::after   { background: #667eea; }
+    .progress-step.active::before { background: #667eea; color: #fff; }
+    .progress-step.active { color: #2d3748; font-weight: 600; }
+
+    /* ─── 戻るボタン ─── */
+    .back-btn {
+      background: none;
+      border: none;
+      font-size: 0.82rem;
+      color: #667eea;
+      cursor: pointer;
+      font-family: inherit;
+      padding: 0;
+      margin-bottom: 18px;
+      display: inline-block;
+      text-decoration: underline;
+    }
+
+    /* ─── STEP1: カテゴリカード（2×2グリッド） ─── */
+    .category-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 8px;
+    }
+    .category-card {
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 22px 14px;
+      cursor: pointer;
+      text-align: center;
+      transition: all .18s;
+      background: #fff;
+    }
+    .category-card:hover  { border-color: #667eea; background: #f7f8ff; }
+    .category-card .icon  { font-size: 2.4rem; margin-bottom: 10px; }
+    .category-card .label { font-size: 0.98rem; font-weight: 700; color: #2d3748; }
+    .category-card .desc  { font-size: 0.75rem; color: #718096; margin-top: 4px; line-height: 1.4; }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      margin-top: 10px;
+    }
+    .badge-medical  { background: #fef3c7; color: #92400e; }
+    .badge-it       { background: #dbeafe; color: #1e40af; }
+    .badge-customer { background: #dcfce7; color: #166534; }
+    .badge-other    { background: #f3f4f6; color: #374151; }
+
+    /* ─── STEP2: サブカテゴリ（リスト） ─── */
+    .sub-list { display: flex; flex-direction: column; gap: 10px; }
+    .sub-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all .18s;
+      background: #fff;
+    }
+    .sub-card:hover { border-color: #667eea; background: #f7f8ff; }
+    .sub-card .icon  { font-size: 1.8rem; flex-shrink: 0; }
+    .sub-card .text  { flex: 1; }
+    .sub-card .text .title { font-size: 0.92rem; font-weight: 700; color: #2d3748; }
+    .sub-card .text .desc  { font-size: 0.76rem; color: #718096; margin-top: 2px; }
+    .sub-card .arrow { color: #a0aec0; }
+
+    /* 選択中カテゴリの帯 */
+    .selected-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #f7f8ff;
+      border: 1.5px solid #c7d2fe;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 20px;
+      font-size: 0.82rem;
+    }
+    .selected-bar .icon  { font-size: 1.4rem; }
+    .selected-bar .names { font-weight: 700; color: #4338ca; }
+    .selected-bar .sub   { color: #6366f1; }
+
+    /* ─── STEP3: 電話案内 ─── */
+    .tel-box {
+      background: #f0fdf4;
+      border: 2px solid #86efac;
+      border-radius: 12px;
+      padding: 28px 24px;
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .tel-box .dept {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #166534;
+      letter-spacing: .04em;
+      margin-bottom: 6px;
+    }
+    .tel-box .tel-label { font-size: 0.78rem; color: #64748b; margin-bottom: 10px; }
+    .tel-box .tel-number {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: #15803d;
+      letter-spacing: .06em;
+    }
+    .tel-box .tel-hours {
+      display: inline-block;
+      margin-top: 8px;
+      background: #dcfce7;
+      color: #166534;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 12px;
+      border-radius: 20px;
+    }
+
+    .tel-note {
+      background: #fffbeb;
+      border: 1.5px solid #fcd34d;
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 0.82rem;
+      color: #92400e;
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 20px 0;
+      color: #94a3b8;
+      font-size: 0.78rem;
+    }
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: #e2e8f0;
+    }
+
+    /* ─── STEP4: メールフォーム ─── */
+    .form-group { margin-bottom: 16px; }
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #4a5568;
+      margin-bottom: 5px;
+    }
+    .form-group label .req { color: #e53e3e; margin-left: 3px; }
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      padding: 10px 13px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      color: #2d3748;
+      font-family: inherit;
+      transition: border-color .18s;
+    }
+    .form-group input:focus,
+    .form-group textarea:focus { outline: none; border-color: #667eea; }
+    .form-group textarea { resize: vertical; min-height: 120px; }
+
+    /* ─── ボタン ─── */
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 9px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background .18s;
+    }
+    .btn + .btn { margin-top: 10px; }
+    .btn-primary  { background: #667eea; color: #fff; }
+    .btn-primary:hover { background: #5a6fd6; }
+    .btn-outline {
+      background: #fff;
+      color: #667eea;
+      border: 2px solid #667eea;
+    }
+    .btn-outline:hover { background: #f7f8ff; }
+
+    /* ─── STEP5: 完了 ─── */
+    .complete { text-align: center; padding: 8px 0 8px; }
+    .complete .icon { font-size: 3.8rem; margin-bottom: 16px; }
+    .complete h2 { font-size: 1.2rem; color: #1a202c; margin-bottom: 10px; }
+    .complete p  { font-size: 0.88rem; color: #718096; line-height: 1.8; }
+    .complete .route-badge {
+      display: inline-block;
+      background: #eef2ff;
+      color: #4338ca;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border-radius: 20px;
+      padding: 6px 18px;
+      margin-top: 18px;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ─── STEP1: 大カテゴリ ─── -->
+  <div class="step active" id="step1">
+    <div class="progress">
+      <div class="progress-step active" data-n="1">カテゴリ</div>
+      <div class="progress-step" data-n="2">詳細選択</div>
+      <div class="progress-step" data-n="3">電話案内</div>
+      <div class="progress-step" data-n="4">完了</div>
+    </div>
+    <h1>お問い合わせの種類を選択</h1>
+    <p class="subtitle">担当窓口へ迅速にご案内できるよう、<br>最も近い内容をお選びください。</p>
+    <div class="category-grid">
+      <div class="category-card" data-cat="medical" onclick="selectCategory(this)">
+        <div class="icon">🏥</div>
+        <div class="label">医療システム</div>
+        <div class="desc">電子カルテ・医療情報<br>システムなど</div>
+        <div class="badge badge-medical">医療システム担当</div>
+      </div>
+      <div class="category-card" data-cat="it" onclick="selectCategory(this)">
+        <div class="icon">🏭</div>
+        <div class="label">基幹システム</div>
+        <div class="desc">販売管理・検品・<br>生産管理など</div>
+        <div class="badge badge-it">基幹システム担当</div>
+      </div>
+      <div class="category-card" data-cat="customer" onclick="selectCategory(this)">
+        <div class="icon">🖥️</div>
+        <div class="label">PCデバイス</div>
+        <div class="desc">PC本体・周辺機器・<br>デバイス全般</div>
+        <div class="badge badge-customer">デバイスサポート</div>
+      </div>
+      <div class="category-card" data-cat="other" onclick="selectCategory(this)">
+        <div class="icon">📋</div>
+        <div class="label">その他</div>
+        <div class="desc">上記に当てはまらない<br>お問い合わせ</div>
+        <div class="badge badge-other">総合窓口</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── STEP2: サブカテゴリ ─── -->
+  <div class="step" id="step2">
+    <div class="progress">
+      <div class="progress-step done"   data-n="1">カテゴリ</div>
+      <div class="progress-step active" data-n="2">詳細選択</div>
+      <div class="progress-step"        data-n="3">電話案内</div>
+      <div class="progress-step"        data-n="4">完了</div>
+    </div>
+    <button class="back-btn" onclick="goStep(1)">← 戻る</button>
+    <h1 id="step2-title"></h1>
+    <p class="subtitle">当てはまる内容をお選びください。</p>
+    <div class="sub-list" id="sub-list"></div>
+  </div>
+
+  <!-- ─── STEP3: 電話案内 ─── -->
+  <div class="step" id="step3">
+    <div class="progress">
+      <div class="progress-step done"   data-n="1">カテゴリ</div>
+      <div class="progress-step done"   data-n="2">詳細選択</div>
+      <div class="progress-step active" data-n="3">電話案内</div>
+      <div class="progress-step"        data-n="4">完了</div>
+    </div>
+    <button class="back-btn" onclick="goStep(2)">← 戻る</button>
+    <div class="selected-bar" id="ctx-bar3"></div>
+
+    <div class="tel-box">
+      <div class="dept" id="tel-dept"></div>
+      <div class="tel-label">まずはお電話でご相談ください</div>
+      <div class="tel-number" id="tel-number"></div>
+      <div class="tel-hours" id="tel-hours"></div>
+    </div>
+
+    <div class="tel-note">
+      📞 お電話での対応が最も迅速です。担当者が直接ご状況をお伺いします。<br>
+      営業時間外・繋がりにくい場合は、下記よりメールでもお問い合わせいただけます。
+    </div>
+
+    <div class="divider">繋がらない場合・メールで送りたい場合</div>
+
+    <button class="btn btn-outline" onclick="goStep(4)">📧 メールで送信する</button>
+  </div>
+
+  <!-- ─── STEP4: メールフォーム ─── -->
+  <div class="step" id="step4">
+    <div class="progress">
+      <div class="progress-step done"   data-n="1">カテゴリ</div>
+      <div class="progress-step done"   data-n="2">詳細選択</div>
+      <div class="progress-step done"   data-n="3">電話案内</div>
+      <div class="progress-step active" data-n="4">完了</div>
+    </div>
+    <button class="back-btn" onclick="goStep(3)">← 戻る</button>
+    <h1>メールでお問い合わせ</h1>
+    <p class="subtitle">内容を入力して送信してください。担当者よりご返信いたします。</p>
+    <div class="selected-bar" id="ctx-bar4"></div>
+
+    <div class="form-group">
+      <label>お名前<span class="req">*</span></label>
+      <input type="text" id="f-name" placeholder="例：山田 太郎">
+    </div>
+    <div class="form-group">
+      <label>会社名</label>
+      <input type="text" id="f-company" placeholder="例：株式会社○○">
+    </div>
+    <div class="form-group">
+      <label>メールアドレス<span class="req">*</span></label>
+      <input type="email" id="f-email" placeholder="例：taro@example.com">
+    </div>
+    <div class="form-group">
+      <label>電話番号</label>
+      <input type="tel" id="f-phone" placeholder="例：03-1234-5678">
+    </div>
+    <div class="form-group">
+      <label>お問い合わせ内容<span class="req">*</span></label>
+      <textarea id="f-body" placeholder="システム名・エラー内容・ご状況など、できるだけ詳しくご記入ください。"></textarea>
+    </div>
+    <button class="btn btn-primary" onclick="submitForm()">送信する</button>
+  </div>
+
+  <!-- ─── STEP5: 完了 ─── -->
+  <div class="step" id="step5">
+    <div class="progress">
+      <div class="progress-step done" data-n="1">カテゴリ</div>
+      <div class="progress-step done" data-n="2">詳細選択</div>
+      <div class="progress-step done" data-n="3">電話案内</div>
+      <div class="progress-step done" data-n="4">完了</div>
+    </div>
+    <div class="complete">
+      <div class="icon">✅</div>
+      <h2>送信が完了しました</h2>
+      <p>
+        お問い合わせありがとうございます。<br>
+        内容を確認のうえ、通常 <strong>1〜2営業日</strong> 以内に<br>
+        ご登録のメールアドレスへご返信いたします。
+      </p>
+      <div class="route-badge" id="route-badge"></div>
+      <br><br>
+      <button class="btn btn-outline" style="max-width:220px;margin:0 auto;" onclick="resetAll()">最初に戻る</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ─── データ ────────────────────────────────────────────────
+  const DATA = {
+    medical: {
+      icon: '🏥', label: '医療システム', badge: '医療システム担当',
+      subs: [
+        { id: 'm1', icon: '📋', label: '電子カルテ',
+          desc: '導入・設定・操作方法・カスタマイズ',
+          dept: '医療システム第1グループ', tel: '0120-111-001', hours: '平日 9:00〜17:30' },
+        { id: 'm2', icon: '🏗️', label: '医療情報システム（HIS）',
+          desc: '病院情報システム全般・部門システム連携',
+          dept: '医療システム第2グループ', tel: '0120-111-002', hours: '平日 9:00〜17:30' },
+        { id: 'm3', icon: '🖼️', label: 'PACS・医用画像システム',
+          desc: 'レントゲン・CT・MRI画像管理システム',
+          dept: '医療システム第3グループ', tel: '0120-111-003', hours: '平日 9:00〜17:30' },
+        { id: 'm4', icon: '💊', label: 'オーダリング・診療支援',
+          desc: '処方・検査・処置オーダーシステム',
+          dept: '医療システム第4グループ', tel: '0120-111-004', hours: '平日 9:00〜17:30' },
+      ]
+    },
+    it: {
+      icon: '🏭', label: '基幹システム', badge: '基幹システム担当',
+      subs: [
+        { id: 'i1', icon: '🛒', label: '販売管理システム',
+          desc: '受注・出荷・請求・売上管理',
+          dept: '販売管理グループ', tel: '0120-222-001', hours: '平日 9:00〜17:30' },
+        { id: 'i2', icon: '📦', label: '検品・在庫管理システム',
+          desc: '入荷検品・在庫照会・ロケーション管理',
+          dept: '物流・在庫グループ', tel: '0120-222-002', hours: '平日 9:00〜17:30' },
+        { id: 'i3', icon: '📊', label: '会計・財務システム',
+          desc: '仕訳・決算・固定資産・原価管理',
+          dept: '会計システムグループ', tel: '0120-222-003', hours: '平日 9:00〜17:30' },
+        { id: 'i4', icon: '🏭', label: '生産管理システム',
+          desc: '製造指示・工程管理・BOM・品質管理',
+          dept: '生産管理グループ', tel: '0120-222-004', hours: '平日 9:00〜17:30' },
+      ]
+    },
+    customer: {
+      icon: '🖥️', label: 'PCデバイス', badge: 'デバイスサポート',
+      subs: [
+        { id: 'c1', icon: '💻', label: 'PC・ノートパソコン',
+          desc: '故障・動作不良・初期設定・キッティング',
+          dept: 'PC・ハードウェアサポート', tel: '0120-333-001', hours: '平日 9:00〜18:00' },
+        { id: 'c2', icon: '🖨️', label: '周辺機器',
+          desc: 'プリンター・スキャナー・モニター・キーボード等',
+          dept: '周辺機器サポート', tel: '0120-333-002', hours: '平日 9:00〜18:00' },
+        { id: 'c3', icon: '🖧',  label: 'サーバー・ネットワーク機器',
+          desc: 'サーバー本体・NAS・ルーター・スイッチ等',
+          dept: 'インフラ機器サポート', tel: '0120-333-003', hours: '平日 9:00〜17:30' },
+        { id: 'c4', icon: '📱', label: 'タブレット・モバイル',
+          desc: 'タブレット・スマートフォン・ハンディターミナル',
+          dept: 'モバイルデバイスサポート', tel: '0120-333-004', hours: '平日 9:00〜18:00' },
+      ]
+    },
+    other: {
+      icon: '📋', label: 'その他', badge: '総合窓口',
+      subs: [
+        { id: 'o1', icon: '❓', label: 'その他のお問い合わせ',
+          desc: '上記のいずれにも当てはまらない場合',
+          dept: '総合案内窓口', tel: '0120-000-999', hours: '平日 9:00〜17:30' },
+      ]
+    }
+  };
+
+  let state = { cat: null, sub: null };
+
+  // ─── STEP1: 大カテゴリ選択 ─────────────────────────────────
+  function selectCategory(el) {
+    state.cat = el.dataset.cat;
+    const cat = DATA[state.cat];
+
+    document.getElementById('step2-title').textContent =
+      `「${cat.label}」の詳しい内容を選択`;
+
+    document.getElementById('sub-list').innerHTML = cat.subs.map(s => `
+      <div class="sub-card" data-sub="${s.id}" onclick="selectSub(this)">
+        <span class="icon">${s.icon}</span>
+        <div class="text">
+          <div class="title">${s.label}</div>
+          <div class="desc">${s.desc}</div>
+        </div>
+        <span class="arrow">›</span>
+      </div>`).join('');
+
+    // その他は1択なので直接電話案内へ
+    if (state.cat === 'other') {
+      state.sub = cat.subs[0].id;
+      setTelInfo(cat.subs[0]);
+      goStep(3);
+    } else {
+      goStep(2);
+    }
+  }
+
+  // ─── STEP2: サブカテゴリ選択 ───────────────────────────────
+  function selectSub(el) {
+    state.sub = el.dataset.sub;
+    const cat = DATA[state.cat];
+    const sub = cat.subs.find(s => s.id === state.sub);
+    setTelInfo(sub);
+    goStep(3);
+  }
+
+  function setTelInfo(sub) {
+    const cat = DATA[state.cat];
+    const barHtml = (extra = '') => `
+      <span class="icon">${cat.icon}</span>
+      <span class="names">${cat.label}${extra}</span>`;
+
+    document.getElementById('tel-dept').textContent   = sub.dept;
+    document.getElementById('tel-number').textContent = sub.tel;
+    document.getElementById('tel-hours').textContent  = sub.hours;
+
+    const subLabel = state.cat !== 'other' ? `<span class="sub">　›　${sub.label}</span>` : '';
+    const ctxHtml = `
+      <span class="icon">${cat.icon}</span>
+      <span class="names">${cat.label}${state.cat !== 'other' ? ' › ' + sub.label : ''}</span>`;
+    document.getElementById('ctx-bar3').innerHTML = ctxHtml;
+    document.getElementById('ctx-bar4').innerHTML = ctxHtml;
+  }
+
+  // ─── STEP4: 送信 ────────────────────────────────────────────
+  function submitForm() {
+    const name  = document.getElementById('f-name').value.trim();
+    const email = document.getElementById('f-email').value.trim();
+    const body  = document.getElementById('f-body').value.trim();
+
+    if (!name)  { alert('お名前を入力してください。'); return; }
+    if (!email) { alert('メールアドレスを入力してください。'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      alert('正しいメールアドレスを入力してください。'); return;
+    }
+    if (!body)  { alert('お問い合わせ内容を入力してください。'); return; }
+
+    const cat = DATA[state.cat];
+    const sub = cat.subs.find(s => s.id === state.sub);
+    document.getElementById('route-badge').textContent =
+      `${cat.icon} ${cat.label}${state.cat !== 'other' ? ' › ' + sub.label : ''}　→　${sub.dept}`;
+
+    // fetch('/api/contact', { method: 'POST', ... }) に差し替え
+
+    goStep(5);
+  }
+
+  // ─── ナビゲーション ─────────────────────────────────────────
+  function goStep(n) {
+    document.querySelectorAll('.step').forEach((el, i) => {
+      el.classList.toggle('active', i + 1 === n);
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function resetAll() {
+    state = { cat: null, sub: null };
+    ['f-name','f-company','f-email','f-phone','f-body'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    goStep(1);
+  }
+</script>
+</body>
+</html>
